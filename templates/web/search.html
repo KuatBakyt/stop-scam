@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block title %}{% if domain %}{{ domain }} — проверка{% else %}Проверка адреса{% endif %} · Stop Scam{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>Проверка адреса</h1>
+  {% include "web/_search_form.html" %}
+  {% if error %}
+    <p class="form-error" role="alert">{{ error }}</p>
+  {% endif %}
+</section>
+
+{% if unsupported_message %}
+  <section class="card notice">
+    <p>{{ unsupported_message }}</p>
+  </section>
+{% endif %}
+
+{% if result %}
+  <section class="card">
+    <h2>{{ domain }}</h2>
+
+    {% if result.status == "found" %}
+      <p class="stat">Опубликовано сообщений: <strong>{{ result.published_count }}</strong></p>
+      <p>Последнее сообщение: {{ result.last_published_at|date:"d.m.Y H:i" }}</p>
+
+      <h3>Категории</h3>
+      <ul class="categories">
+        {% for item in result.categories %}
+          <li>{{ item.name }} — {{ item.count }}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Опубликованных сообщений не найдено.</p>
+    {% endif %}
+
+    <p class="disclaimer">{{ result.disclaimer }}</p>
+  </section>
+{% endif %}
+{% endblock %}

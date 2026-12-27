@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Мои сообщения · Stop Scam{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Мои сообщения</h1>
+  {% if reports %}
+    <ul class="categories">
+      {% for report in reports %}
+        <li>
+          <strong>{{ report.identifier.normalized_value }}</strong> · {{ report.category.name_ru }}<br>
+          <span class="muted">{{ report.created_at|date:"d.m.Y H:i" }} · {{ report.get_status_display }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Вы ещё не отправляли сообщений.</p>
+  {% endif %}
+  <p><a class="button-link" href="{% url 'report-new' %}">Сообщить о схеме</a></p>
+</section>
+{% endblock %}

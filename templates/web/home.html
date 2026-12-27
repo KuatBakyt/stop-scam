@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+  <h1>Проверьте сайт перед переводом денег</h1>
+  <p class="lead">Введите адрес сайта, чтобы увидеть, есть ли о нём опубликованные сообщения пользователей.</p>
+  {% include "web/_search_form.html" %}
+  <p class="muted"><a href="{% url 'report-new' %}">Сообщить о схеме</a></p>
+</section>
+
+<section class="card">
+  <h2>Категории схем</h2>
+  <ul class="categories">
+    {% for category in categories %}
+      <li>{{ category.name_ru }}</li>
+    {% empty %}
+      <li>Категории пока не добавлены.</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="card">
+  <h2>Как пользоваться результатами</h2>
+  <ul>
+    <li>Сообщения пользователей — это сведения от людей, а не установленные факты.</li>
+    <li>Отсутствие сообщений не означает, что сайт безопасен.</li>
+    <li>Перед переводом денег проверьте реквизиты и сайт самостоятельно.</li>
+    <li>Если вы уже перевели деньги, сообщите в банк и в полицию как можно скорее.</li>
+  </ul>
+</section>
+{% endblock %}

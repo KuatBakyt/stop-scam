@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Сообщить о схеме · Stop Scam{% endblock %}
+
+{% block content %}
+<section class="card narrow">
+  <h1>Сообщить о схеме</h1>
+  <p class="lead">Опишите, что произошло. Сообщение проверит модератор, и только после этого оно появится в результатах поиска.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "accounts/_form.html" %}
+    <button type="submit" class="button">Отправить на модерацию</button>
+  </form>
+</section>
+{% endblock %}

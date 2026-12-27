@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Регистрация · Stop Scam{% endblock %}
+
+{% block content %}
+<section class="card narrow">
+  <h1>Регистрация</h1>
+  <p class="lead">После регистрации подтвердите email по ссылке из письма. Отправлять сообщения можно только с подтверждённым адресом.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "accounts/_form.html" %}
+    <button type="submit" class="button">Зарегистрироваться</button>
+  </form>
+  <p class="muted">Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></p>
+</section>
+{% endblock %}
