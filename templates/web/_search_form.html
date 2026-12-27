@@ -1,5 +1,0 @@
-<form class="search-form" action="{% url 'search-page' %}" method="get" role="search">
-  <label for="q" class="visually-hidden">Адрес сайта</label>
-  <input id="q" name="q" type="text" value="{{ query|default:'' }}" placeholder="Например: example.kz" minlength="3" maxlength="255" required autocomplete="off" autocapitalize="off" spellcheck="false">
-  <button type="submit">Проверить</button>
-</form>

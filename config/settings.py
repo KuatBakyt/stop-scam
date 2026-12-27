@@ -18,6 +18,10 @@ if not SECRET_KEY:
     SECRET_KEY = "insecure-dev-key-only-for-local-use"
 
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=["http://localhost:3000", "http://127.0.0.1:3000"])
+
+# Адрес фронтенда на Next.js: используется в ссылках из писем.
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -33,8 +37,7 @@ INSTALLED_APPS = [
     "reports",
     "audit",
     "disputes",
-    "moderation",
-    "web",
+    "api",
 ]
 
 MIDDLEWARE = [
@@ -52,7 +55,7 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [BASE_DIR / "templates"],
+        "DIRS": [],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -105,7 +108,6 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-STATICFILES_DIRS = [BASE_DIR / "static"]
 
 # Материалы хранятся вне статики и не отдаются по публичным адресам.
 PRIVATE_MEDIA_ROOT = env.path("PRIVATE_MEDIA_ROOT", default=BASE_DIR / "private_media")
@@ -140,7 +142,7 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_THROTTLE_RATES": {
         "search": "30/min",
+        "auth": "10/min",
     },
     "EXCEPTION_HANDLER": "config.api_errors.exception_handler",
-    "UNAUTHENTICATED_USER": None,
 }

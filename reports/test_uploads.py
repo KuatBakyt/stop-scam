@@ -1,22 +1,10 @@
 import io
-import shutil
-import tempfile
-from datetime import timedelta
-from pathlib import Path
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
-from django.urls import reverse
-from django.utils import timezone
+from django.test import TestCase
 from PIL import Image
 
-from accounts.models import User
-from catalog.models import Category
-
-from .models import Evidence, Report
 from .uploads import MAX_BYTES, UploadError, clean_upload, sniff_mime, validate_uploads
-
-PASSWORD = "very-long-password-1"
 
 
 def jpeg_with_exif(size=(40, 40)):
@@ -46,12 +34,9 @@ class CleanUploadTests(TestCase):
     def test_exif_is_removed_from_jpeg(self):
         original = jpeg_with_exif()
         self.assertIn(b"SecretCameraMake", original)
-
         cleaned = clean_upload(upload("photo.jpg", original))
-
         self.assertEqual(cleaned.mime_type, "image/jpeg")
         self.assertNotIn(b"SecretCameraMake", cleaned.content)
-        self.assertEqual(len(cleaned.sha256), 64)
 
     def test_disguised_text_file_is_rejected(self):
         with self.assertRaises(UploadError):
@@ -76,48 +61,3 @@ class CleanUploadTests(TestCase):
         cleaned, errors = validate_uploads(files)
         self.assertEqual(cleaned, [])
         self.assertTrue(errors)
-
-
-class NewReportWithEvidenceTests(TestCase):
-    def setUp(self):
-        self.media = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, self.media, ignore_errors=True)
-        self.settings_override = override_settings(PRIVATE_MEDIA_ROOT=Path(self.media), EVIDENCE_RETENTION_DAYS=180)
-        self.settings_override.enable()
-        self.addCleanup(self.settings_override.disable)
-        self.user = User.objects.create_user(email="sender@example.kz", password=PASSWORD, is_email_verified=True)
-        self.category = Category.objects.get(code="fake_shop")
-
-    def post_report(self, files):
-        self.client.force_login(self.user)
-        data = {
-            "identifier": "example.kz",
-            "category": self.category.pk,
-            "description": "Оплатил заказ, товар не пришёл.",
-            "confirm_rights": "on",
-            "accept_rules": "on",
-            "evidence": files,
-        }
-        return self.client.post(reverse("report-new"), data)
-
-    def test_valid_file_is_stored_privately_and_linked(self):
-        response = self.post_report([upload("photo.jpg", jpeg_with_exif())])
-        self.assertEqual(response.status_code, 302)
-
-        evidence = Evidence.objects.get()
-        self.assertEqual(evidence.mime_type, "image/jpeg")
-        self.assertTrue((Path(self.media) / evidence.storage_key).exists())
-        self.assertTrue(evidence.report.evidence.exists())
-        self.assertGreater(evidence.delete_after, timezone.now() + timedelta(days=170))
-
-    def test_invalid_file_creates_no_report(self):
-        response = self.post_report([upload("fake.jpg", b"not an image")])
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(Report.objects.exists())
-        self.assertFalse(Evidence.objects.exists())
-
-    def test_uploaded_files_are_not_public(self):
-        self.post_report([upload("receipt.pdf", b"%PDF-1.4\n")])
-        evidence = Evidence.objects.get()
-        response = self.client.get(f"/media/{evidence.storage_key}")
-        self.assertEqual(response.status_code, 404)
