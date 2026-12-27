@@ -2,6 +2,49 @@
 
 Связанные документы: `TECHNICAL_SPECIFICATION.md`, `DATABASE_SCHEMA.md`, `ARCHITECTURE.md`.
 
+## 0. Что реализовано сейчас (фаза 0)
+
+Этот раздел описывает код. Остальные разделы — целевой контракт; различия перечислены ниже.
+
+Адреса заканчиваются на `/`. Браузер обращается к `/api/v1/...` на домене Next.js, тот проксирует запрос в Django.
+
+| Метод | Адрес | Доступ | Назначение |
+|---|---|---|---|
+| GET | `health/` | всем | `{"status": "ok"}` |
+| GET | `categories/` | всем | категории с `name_ru`, `name_kk` |
+| GET | `search/?q=` | всем | поиск домена, см. 2.1 |
+| GET | `auth/csrf/` | всем | выдаёт CSRF-токен и cookie `csrftoken` |
+| GET | `auth/me/` | всем | `{"user": null}` или данные пользователя |
+| POST | `auth/register/` | всем | `202`, письмо со ссылкой; одинаковый ответ для занятого email |
+| POST | `auth/verify-email/` | всем | тело `{"token"}` |
+| POST | `auth/login/` | всем | тело `{"email", "password"}`; после 5 неудач за 15 минут — `429` |
+| POST | `auth/logout/` | всем | выход |
+| POST | `auth/password-reset/` | всем | `202`, письмо; одинаковый ответ для любого email |
+| POST | `auth/password-reset/confirm/` | всем | тело `{"uid", "token", "password"}` |
+| POST | `reports/` | подтверждённый email | сообщение о домене, JSON или multipart (`evidence` — до 5 файлов) |
+| GET | `me/reports/` | вход | свои сообщения, до 100 |
+| GET | `reports/{slug}/` | всем | опубликованное сообщение; поле `can_dispute` |
+| POST | `reports/{slug}/flags/` | всем | жалоба; поле `website` — ловушка для ботов; 5 жалоб в час на IP |
+| POST | `reports/{slug}/disputes/` | подтверждённый email | начать оспаривание, `{"statement"}` |
+| GET | `disputes/{uuid}/` | владелец | статус оспаривания, инструкция DNS |
+| POST | `disputes/{uuid}/check/` | владелец | проверка TXT-записи прямо сейчас |
+| GET | `moderation/reports/` | модератор | очередь (до 200) |
+| GET | `moderation/reports/{uuid}/` | модератор | карточка, материалы, жалобы, история |
+| POST | `moderation/reports/{uuid}/actions/` | модератор | `{"action", "reason"}` |
+| GET | `moderation/evidence/{uuid}/` | модератор | сам файл, без ссылки; просмотр пишется в журнал |
+
+Действия модератора: `publish`, `reject`, `request_info`, `hide`, `unhide`, `dispute_accept`, `dispute_reject`. Причина обязательна для `reject`, `hide`, `request_info` и решений по оспариванию. Модератор не решает по собственным сообщениям.
+
+**Различия с планом ниже:**
+
+- Нет `GET /domains/{domain}`, карточка домена отдаётся через `reports/{slug}/`.
+- Материалы загружаются внутри `POST reports/`, отдельного `POST reports/{id}/evidence` нет.
+- Поля сообщения: `identifier`, `category`, `description`, `event_date`, `loss_amount`, `confirm_rights`, `accept_rules`. Вместо `identifier_type` и `identifier_value` используется один `identifier`. Телефоны, username и email отклоняются с `400`.
+- У оспаривания нет поля `contact`. Статусы: `verifying`, `verified`, `accepted`, `rejected`, `expired`. Коды `409` и `410` не используются.
+- Курсорной пагинации нет, списки ограничены по количеству (100 и 200).
+- Нет `merge_duplicate`, нет подписанных ссылок на материалы, нет `admin/users/{id}/ban` и `admin/audit`. Журнал смотрится через Django admin.
+- CAPTCHA и 2FA не реализованы (см. `ARCHITECTURE.md`, раздел 5).
+
 ## 1. Общие правила
 
 - Базовый путь: `/api/v1/`.
