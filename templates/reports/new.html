@@ -6,9 +6,14 @@
 <section class="card narrow">
   <h1>Сообщить о схеме</h1>
   <p class="lead">Опишите, что произошло. Сообщение проверит модератор, и только после этого оно появится в результатах поиска.</p>
-  <form method="post" novalidate>
+  <form method="post" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
     {% include "accounts/_form.html" %}
+    <div class="field">
+      <label for="evidence">Материалы (необязательно)</label>
+      <input id="evidence" name="evidence" type="file" accept="image/jpeg,image/png,application/pdf" multiple>
+      <p class="help">До 5 файлов: JPEG, PNG или PDF, каждый не больше 10 МБ. Материалы видит только модератор. Метаданные фотографий удаляются.</p>
+    </div>
     <button type="submit" class="button">Отправить на модерацию</button>
   </form>
 </section>

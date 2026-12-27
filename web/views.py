@@ -1,3 +1,4 @@
+from django.http import Http404
 from django.shortcuts import render
 
 from catalog.models import Category
@@ -13,6 +14,19 @@ def home(request):
         "web/home.html",
         {"categories": Category.objects.filter(is_active=True)},
     )
+
+
+LEGAL_PAGES = {
+    "rules": "Правила публикации",
+    "privacy": "Политика конфиденциальности",
+    "terms": "Пользовательское соглашение",
+}
+
+
+def legal(request, page):
+    if page not in LEGAL_PAGES:
+        raise Http404
+    return render(request, f"legal/{page}.html", {"page_title": LEGAL_PAGES[page]})
 
 
 def search_page(request):

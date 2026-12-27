@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Очередь модерации · Stop Scam{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Очередь модерации</h1>
+  {% if reports %}
+    <ul class="categories">
+      {% for report in reports %}
+        <li>
+          <a href="{% url 'moderation-report' pk=report.pk %}"><strong>{{ report.identifier.normalized_value }}</strong></a>
+          · {{ report.category.name_ru }}<br>
+          <span class="muted">
+            {{ report.created_at|date:"d.m.Y H:i" }} · {{ report.get_status_display }} ·
+            материалов: {{ report.evidence_count }} · жалоб: {{ report.flags_count }}
+          </span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Очередь пуста.</p>
+  {% endif %}
+</section>
+{% endblock %}

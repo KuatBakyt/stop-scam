@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block title %}{{ report.identifier.normalized_value }} · Сообщение · Stop Scam{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>{{ report.identifier.normalized_value }}</h1>
+  <p class="muted">{{ report.category.name_ru }} · опубликовано {{ report.published_at|date:"d.m.Y H:i" }}</p>
+  {% if report.status == "disputed" %}
+    <p class="notice">Оспаривается. Публикация остаётся видимой, пока модератор не рассмотрит оспаривание.</p>
+  {% endif %}
+
+  <p>{{ report.description|linebreaksbr }}</p>
+
+  {% if report.event_date %}<p>Дата события: {{ report.event_date|date:"d.m.Y" }}</p>{% endif %}
+  {% if has_evidence %}<p class="muted">К сообщению приложены материалы. Они доступны только модераторам.</p>{% endif %}
+
+  <p class="disclaimer">Сообщение пользователя, а не установленный факт.</p>
+</section>
+
+{% if can_dispute %}
+<section class="card">
+  <h2>Это ваш сайт?</h2>
+  <p>Если сообщение описывает ваш сайт неверно, оспорьте его. Нужно будет добавить DNS TXT-запись.</p>
+  <form method="post" action="{% url 'dispute-start' slug=report.slug %}" novalidate>
+    {% csrf_token %}
+    <div class="field">
+      <label for="statement">Почему сообщение неверно</label>
+      <textarea id="statement" name="statement" rows="4" minlength="20" maxlength="2000" required></textarea>
+    </div>
+    <button type="submit" class="button">Оспорить</button>
+  </form>
+</section>
+{% elif dispute %}
+<section class="card">
+  <p>Вы уже оспаривали это сообщение. <a href="{% url 'dispute-detail' pk=dispute.pk %}">Статус оспаривания</a></p>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Пожаловаться</h2>
+  <form method="post" action="{% url 'report-flag' slug=report.slug %}" novalidate>
+    {% csrf_token %}
+    {% include "accounts/_form.html" with form=flag_form %}
+    <button type="submit" class="button">Отправить жалобу</button>
+  </form>
+  <p class="muted">Жалоба не скрывает сообщение автоматически. Её рассмотрит модератор.</p>
+</section>
+{% endblock %}

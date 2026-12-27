@@ -32,6 +32,8 @@ INSTALLED_APPS = [
     "search",
     "reports",
     "audit",
+    "disputes",
+    "moderation",
     "web",
 ]
 
@@ -104,6 +106,11 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+
+# Материалы хранятся вне статики и не отдаются по публичным адресам.
+PRIVATE_MEDIA_ROOT = env.path("PRIVATE_MEDIA_ROOT", default=BASE_DIR / "private_media")
+# Срок хранения материалов — предварительный, см. OPEN_QUESTIONS.md, A5.
+EVIDENCE_RETENTION_DAYS = env.int("EVIDENCE_RETENTION_DAYS", default=180)
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Оспаривание · Stop Scam{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>Оспаривание</h1>
+  <p class="muted">Сайт: {{ dispute.report.identifier.normalized_value }} · Статус: {{ dispute.get_status_display }}</p>
+
+  {% if dispute.status == "verifying" %}
+    <p>Чтобы подтвердить, что сайт ваш, добавьте в DNS TXT-запись:</p>
+    <dl class="dns">
+      <dt>Имя записи</dt>
+      <dd><code>{{ dispute.record_name }}</code></dd>
+      <dt>Значение</dt>
+      <dd><code>{{ dispute.record_value }}</code></dd>
+    </dl>
+    <p class="muted">Запись может появиться в DNS не сразу. Срок действия кода: до {{ dispute.expires_at|date:"d.m.Y H:i" }}.</p>
+    <form method="post" action="{% url 'dispute-check' pk=dispute.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="button">Проверить запись</button>
+    </form>
+  {% elif dispute.status == "verified" %}
+    <p>Владение подтверждено. Модератор рассмотрит оспаривание.</p>
+  {% elif dispute.status == "accepted" %}
+    <p>Оспаривание принято. Сообщение скрыто.</p>
+  {% elif dispute.status == "rejected" %}
+    <p>Оспаривание отклонено. Публикация сохранена.</p>
+  {% else %}
+    <p>Срок подтверждения истёк. Можно подать оспаривание заново.</p>
+  {% endif %}
+
+  <p><a href="{% url 'report-detail' slug=dispute.report.slug %}">Вернуться к сообщению</a></p>
+</section>
+{% endblock %}

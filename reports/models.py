@@ -91,3 +91,102 @@ class Report(models.Model):
 
     def __str__(self):
         return f"{self.identifier} ({self.get_status_display()})"
+
+
+class Evidence(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    report = models.ForeignKey(Report, on_delete=models.CASCADE, related_name="evidence")
+    storage_key = models.CharField(max_length=128, unique=True)
+    mime_type = models.CharField(max_length=64)
+    size_bytes = models.PositiveIntegerField()
+    sha256 = models.CharField(max_length=64)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+    delete_after = models.DateTimeField()
+
+    class Meta:
+        ordering = ["uploaded_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(mime_type__in=["image/jpeg", "image/png", "application/pdf"]),
+                name="evidence_mime_allowed",
+            ),
+            models.CheckConstraint(
+                condition=Q(size_bytes__lte=10 * 1024 * 1024),
+                name="evidence_size_limit",
+            ),
+        ]
+
+    def __str__(self):
+        return self.storage_key
+
+
+class Flag(models.Model):
+    class Reason(models.TextChoices):
+        INACCURATE = "inaccurate", "Неточная информация"
+        PERSONAL_DATA = "personal_data", "Есть личные данные"
+        SPAM = "spam", "Спам или реклама"
+        OTHER = "other", "Другое"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    report = models.ForeignKey(Report, on_delete=models.CASCADE, related_name="flags")
+    reporter = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="flags",
+    )
+    reason = models.CharField(max_length=32, choices=Reason.choices)
+    comment = models.CharField(max_length=500, blank=True)
+    ip_hash = models.CharField(max_length=64, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["report", "created_at"], name="flag_report_created_idx")]
+
+    def __str__(self):
+        return f"{self.report_id} · {self.get_reason_display()}"
+
+
+class ModerationAction(models.Model):
+    class Action(models.TextChoices):
+        PUBLISH = "publish", "Опубликовать"
+        REJECT = "reject", "Отклонить"
+        HIDE = "hide", "Скрыть"
+        UNHIDE = "unhide", "Вернуть в публикацию"
+        REQUEST_INFO = "request_info", "Запросить уточнение"
+        DISPUTE_ACCEPT = "dispute_accept", "Оспаривание принято"
+        DISPUTE_REJECT = "dispute_reject", "Оспаривание отклонено"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    moderator = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="moderation_actions",
+    )
+    report = models.ForeignKey(
+        Report,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="moderation_actions",
+    )
+    action = models.CharField(max_length=32, choices=Action.choices)
+    reason = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["report", "created_at"], name="modaction_report_created_idx")]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise RuntimeError("Решения модераторов нельзя изменять.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise RuntimeError("Решения модераторов нельзя удалять.")
+
+    def __str__(self):
+        return f"{self.get_action_display()} · {self.created_at:%d.%m.%Y %H:%M}"

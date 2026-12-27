@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Модерация · {{ report.identifier.normalized_value }} · Stop Scam{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1>{{ report.identifier.normalized_value }}</h1>
+  <p class="muted">{{ report.category.name_ru }} · {{ report.created_at|date:"d.m.Y H:i" }} · {{ report.get_status_display }}</p>
+  <p>{{ report.description|linebreaksbr }}</p>
+  {% if report.event_date %}<p>Дата события: {{ report.event_date|date:"d.m.Y" }}</p>{% endif %}
+  {% if report.loss_amount_kzt %}<p>Сумма: {{ report.loss_amount_kzt }} ₸</p>{% endif %}
+  <p class="muted">Отправитель: {{ report.reporter.email|default:"аноним" }}</p>
+</section>
+
+<section class="card">
+  <h2>Материалы</h2>
+  {% for item in evidence %}
+    <p><a href="{% url 'moderation-evidence' pk=item.pk %}" target="_blank" rel="noopener">{{ item.mime_type }}, {{ item.size_bytes|filesizeformat }}</a></p>
+  {% empty %}
+    <p>Материалов нет.</p>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2>Жалобы ({{ flags|length }})</h2>
+  {% for flag in flags %}
+    <p>{{ flag.get_reason_display }} · {{ flag.created_at|date:"d.m.Y H:i" }}{% if flag.comment %}<br><span class="muted">{{ flag.comment }}</span>{% endif %}</p>
+  {% empty %}
+    <p>Жалоб нет.</p>
+  {% endfor %}
+</section>
+
+{% if dispute %}
+<section class="card">
+  <h2>Оспаривание</h2>
+  <p>Владение подтверждено {{ dispute.verified_at|date:"d.m.Y H:i" }}.</p>
+  <p>{{ dispute.statement|linebreaksbr }}</p>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Решение</h2>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "accounts/_form.html" %}
+    <button type="submit" class="button">Сохранить решение</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>История</h2>
+  {% for item in history %}
+    <p>{{ item.created_at|date:"d.m.Y H:i" }} · {{ item.get_action_display }} · {{ item.moderator.email }}{% if item.reason %}<br><span class="muted">{{ item.reason }}</span>{% endif %}</p>
+  {% empty %}
+    <p>Решений пока нет.</p>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -4,7 +4,7 @@ from django.utils import timezone
 
 from catalog.models import Category
 from search.models import IdentifierType
-from search.normalization import InvalidDomain, detect_type, normalize_domain
+from search.normalization import detect_type, normalize_domain
 
 from .sensitive import SENSITIVE_LABELS, find_sensitive_data
 
