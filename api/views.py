@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 from accounts import services
 from accounts.models import User
 from audit.models import record_event
+from config.client_ip import client_ip
 from disputes.models import ACTIVE_STATUSES, Dispute
 from disputes.services import DisputeError, check_ownership, decide_dispute, start_dispute
 from reports.flags import flag_allowed, ip_hash
@@ -101,7 +102,7 @@ class LoginView(APIView):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         email = serializer.validated_data["email"]
-        key = services.login_throttle_key(email, request.META.get("REMOTE_ADDR", ""))
+        key = services.login_throttle_key(email, client_ip(request))
         if services.login_is_locked(key):
             raise Throttled(
                 wait=services.LOGIN_LOCK_SECONDS,
@@ -227,7 +228,7 @@ class ReportFlagView(APIView):
         if serializer.validated_data.get("website"):
             return Response(accepted, status=202)
 
-        hashed = ip_hash(request.META.get("REMOTE_ADDR"))
+        hashed = ip_hash(client_ip(request))
         if not flag_allowed(hashed):
             raise Throttled(detail="Слишком много жалоб с вашего адреса. Попробуйте позже.")
 

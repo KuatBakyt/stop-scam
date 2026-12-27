@@ -17,6 +17,7 @@ from rest_framework.test import APIClient
 from accounts.models import User
 from audit.models import AuditLog
 from catalog.models import Category
+from config.client_ip import client_ip
 from disputes.models import Dispute
 from reports.flags import FLAGS_PER_HOUR
 from reports.models import Evidence, Flag, Report, ReportStatus
@@ -337,6 +338,43 @@ class FlagApiTests(ApiTestCase):
         pending = self.make_report(domain="pending.kz")
         response = self.client.post(reverse("report-flag", args=[pending.slug]), {"reason": "spam"}, format="json")
         self.assertEqual(response.status_code, 404)
+
+
+class FakeRequest:
+    def __init__(self, remote, forwarded=""):
+        self.META = {"REMOTE_ADDR": remote}
+        if forwarded:
+            self.META["HTTP_X_FORWARDED_FOR"] = forwarded
+
+
+class ClientIpTests(TestCase):
+    def test_direct_connection_uses_remote_address(self):
+        self.assertEqual(client_ip(FakeRequest("198.51.100.7", "203.0.113.5")), "198.51.100.7")
+
+    def test_trusted_proxy_passes_real_client(self):
+        self.assertEqual(client_ip(FakeRequest("127.0.0.1", "203.0.113.5")), "203.0.113.5")
+
+    def test_spoofed_leftmost_entry_is_ignored(self):
+        self.assertEqual(client_ip(FakeRequest("127.0.0.1", "10.9.9.9, 203.0.113.5")), "203.0.113.5")
+
+    def test_missing_header_falls_back_to_proxy(self):
+        self.assertEqual(client_ip(FakeRequest("127.0.0.1")), "127.0.0.1")
+
+
+class FlagRateLimitBehindProxyTests(ApiTestCase):
+    def setUp(self):
+        super().setUp()
+        self.report = self.make_report(domain="proxied.kz", status=ReportStatus.PUBLISHED)
+
+    def test_each_client_behind_proxy_gets_own_limit(self):
+        url = reverse("report-flag", args=[self.report.slug])
+        for _ in range(FLAGS_PER_HOUR):
+            self.client.post(url, {"reason": "spam"}, format="json", REMOTE_ADDR="127.0.0.1", HTTP_X_FORWARDED_FOR="203.0.113.5")
+        blocked = self.client.post(url, {"reason": "spam"}, format="json", REMOTE_ADDR="127.0.0.1", HTTP_X_FORWARDED_FOR="203.0.113.5")
+        self.assertEqual(blocked.status_code, 429)
+
+        other = self.client.post(url, {"reason": "spam"}, format="json", REMOTE_ADDR="127.0.0.1", HTTP_X_FORWARDED_FOR="203.0.113.6")
+        self.assertEqual(other.status_code, 202)
 
 
 class DisputeApiTests(ApiTestCase):

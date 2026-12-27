@@ -1,6 +1,15 @@
 import { NextRequest } from "next/server";
 
-const FORWARDED_HEADERS = ["cookie", "content-type", "accept", "x-csrftoken", "origin", "referer", "user-agent"];
+const FORWARDED_HEADERS = [
+  "cookie",
+  "content-type",
+  "accept",
+  "x-csrftoken",
+  "origin",
+  "referer",
+  "user-agent",
+  "x-forwarded-for",
+];
 
 async function proxy(request: NextRequest) {
   const backend = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";

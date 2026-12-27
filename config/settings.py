@@ -19,6 +19,8 @@ if not SECRET_KEY:
 
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=["http://localhost:3000", "http://127.0.0.1:3000"])
+# Прокси, которым доверяем заголовок X-Forwarded-For (Next.js по умолчанию на том же хосте).
+TRUSTED_PROXY_IPS = env.list("DJANGO_TRUSTED_PROXY_IPS", default=["127.0.0.1", "::1"])
 
 # Адрес фронтенда на Next.js: используется в ссылках из писем.
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000")
